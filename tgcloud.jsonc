@@ -1,0 +1,7 @@
+{
+  // Статика Mini App лежит в web/ и не требует сборки.
+  // Push загрузит её вместе с backend-модулями из tgcloud/.
+  "static": {
+    "source": "web"
+  }
+}

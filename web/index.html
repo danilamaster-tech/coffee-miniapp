@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Кофе</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">☕</div>
+          <div>
+            <p class="eyebrow">Учёт выпитого кофе</p>
+            <h1>Кофе</h1>
+          </div>
+        </div>
+        <div id="user-chip" class="user-chip" hidden></div>
+      </header>
+
+      <div id="banner" class="banner" role="alert" hidden>
+        <span id="banner-text" class="banner-text"></span>
+        <button id="retry" class="retry" type="button">Повторить</button>
+      </div>
+
+      <main>
+        <section class="card" aria-labelledby="my-title">
+          <div class="section-head">
+            <h2 id="my-title">Мои чашки</h2>
+            <span id="my-total" class="pill">0</span>
+          </div>
+          <div id="menu" class="menu" aria-busy="true"></div>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card" aria-labelledby="stats-title">
+          <div class="section-head">
+            <h2 id="stats-title">Общая статистика</h2>
+            <span id="all-total" class="muted">Всего: 0 чашек</span>
+          </div>
+          <div id="totals" class="totals"></div>
+          <div id="users" class="users"></div>
+        </section>
+      </main>
+
+      <p class="footnote">Счётчики общие для всех сотрудников.</p>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

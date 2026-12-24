@@ -1,0 +1,22 @@
+{
+  "name": "coffee-mini-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Минимальное Telegram Mini App для учёта выпитого кофе на Telegram Serverless",
+  "scripts": {
+    "test": "node tests/coffee.test.mjs && node tests/handler.test.mjs && node tests/ui.test.mjs",
+    "test:ui": "node tests/ui.test.mjs",
+    "status": "tgcloud status",
+    "push": "tgcloud push",
+    "migrate:dry": "tgcloud migrate --dry-run",
+    "migrate": "tgcloud migrate",
+    "run": "tgcloud run"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "^0.3.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

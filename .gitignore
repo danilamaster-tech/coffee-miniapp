@@ -1,0 +1,12 @@
+.tgcloud/
+node_modules/
+.tmp/
+.cache/
+.data/
+.state/
+.npm/
+.npm-cache/
+.pnpm-home/
+.pnpm-store/
+.pnpm-cache/
+*.log
