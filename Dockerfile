@@ -1,17 +1,17 @@
-FROM node:24-bookworm-slim
+FROM node:22-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
-    DATA_DIR=/data
+    DATA_DIR=/app/data
 
-COPY package.json ./
+COPY package.json index.js ./
 COPY server ./server
 COPY tgcloud ./tgcloud
 COPY web ./web
 
-RUN mkdir -p /data
-VOLUME ["/data"]
+RUN mkdir -p /app/data
+VOLUME ["/app/data"]
 EXPOSE 3000
 
 CMD ["node", "index.js"]

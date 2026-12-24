@@ -238,7 +238,7 @@ export function createCoffeeServer(options = {}) {
       return;
     }
 
-    if (req.method === 'GET' && pathname === '/healthz') {
+    if (req.method === 'GET' && (pathname === '/healthz' || pathname === '/health')) {
       sendJson(res, 200, { ok: true });
       return;
     }

@@ -200,6 +200,10 @@ test('статика и healthz отдаются без авторизации, 
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { ok: true });
 
+    res = await fetch(`${srv.baseUrl}/health`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true });
+
     res = await fetch(`${srv.baseUrl}/`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('x-frame-options'), null);
