@@ -2,11 +2,22 @@ import { api } from 'sdk';
 import { setSetting, isAdminIdentity } from '../lib/access.js';
 
 const HELP_TEXT =
-  'Привет! Это учёт кофе. Откройте Mini App кнопкой «Кофе» слева от поля ввода. ' +
-  'Внутри доступны напитки, статистика, расписание дежурств и админка.';
+  'Привет! Это учёт кофе. Нажмите кнопку «Открыть кофе» под этим сообщением ' +
+  'или кнопку «Кофе» слева от поля ввода. Внутри доступны напитки, статистика, ' +
+  'расписание дежурств и админка.';
 
 function reply(chatId, text) {
   return api.sendMessage({ chat_id: chatId, text });
+}
+
+function miniAppUrl() {
+  const publicUrl = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (publicUrl.startsWith('https://')) return publicUrl;
+  const domain = String(process.env.DOMAIN || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '');
+  return domain ? `https://${domain}` : null;
 }
 
 export default async function (message) {
@@ -19,7 +30,14 @@ export default async function (message) {
   const command = match[1].toLowerCase();
 
   if (command === 'start' || command === 'app') {
-    await reply(chatId, HELP_TEXT);
+    const url = miniAppUrl();
+    const params = { chat_id: chatId, text: HELP_TEXT };
+    if (url) {
+      params.reply_markup = {
+        inline_keyboard: [[{ text: 'Открыть кофе', web_app: { url } }]],
+      };
+    }
+    await api.sendMessage(params);
     return;
   }
 

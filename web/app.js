@@ -131,9 +131,14 @@
       });
     }
 
-    const initData = webApp?.initData;
+    if (!webApp) {
+      throw new Error('Не загрузился скрипт Telegram. Обновите страницу.');
+    }
+    const initData = webApp.initData;
     if (!initData) {
-      throw new Error('Откройте приложение внутри Telegram.');
+      throw new Error(
+        'Telegram не передал данные входа. Откройте приложение кнопкой «Открыть кофе» в чате с ботом.'
+      );
     }
 
     let response;
