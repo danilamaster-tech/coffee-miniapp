@@ -182,6 +182,9 @@ export function createCoffeeServer(options = {}) {
     const initData = req.headers['x-telegram-init-data'];
     const verified = verifyInitData(initData, botToken, { maxAgeSeconds: maxAuthAgeSeconds });
     if (!verified.ok) {
+      if (typeof logger.warn === 'function') {
+        logger.warn('Отклонены данные Telegram Mini App', { reason: verified.reason });
+      }
       sendJson(res, 401, {
         ok: false,
         error_type: 'AUTH',
