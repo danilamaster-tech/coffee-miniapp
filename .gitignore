@@ -15,5 +15,6 @@ data/
 *.sqlite
 *.sqlite-*
 *.tgz
+*.zip
 .wrangler/
 cf-probe/node_modules/
