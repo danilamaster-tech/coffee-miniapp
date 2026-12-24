@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS hits (
+  id TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+);

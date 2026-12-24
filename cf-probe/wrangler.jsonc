@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coffee-probe",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "coffee-probe",
+      "database_id": "ВСТАВЬТЕ_ID_ИЗ_WRANGLER_D1_CREATE"
+    }
+  ]
+}

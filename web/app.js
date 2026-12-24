@@ -52,22 +52,50 @@
     return 'Не удалось выполнить запрос';
   }
 
-  // Официальный мост Telegram: он сам добавляет проверенные init data к вызову.
-  function callApi(name, input) {
-    return new Promise((resolve, reject) => {
-      const webApp = window.Telegram?.WebApp;
-      if (!webApp?.Serverless || typeof webApp.Serverless.call !== 'function') {
-        reject(new Error('Откройте приложение внутри Telegram.'));
-        return;
-      }
-      webApp.Serverless.call(name, input ?? {}, (err, result) => {
-        if (err) {
-          reject(new Error(errorMessage(err)));
-          return;
-        }
-        resolve(result);
+  // Два транспорта: официальный мост Telegram Serverless, если он доступен,
+  // либо обычный POST /api/<name> с подписанными init data (Yandex Cloud/VM).
+  async function callApi(name, input) {
+    const webApp = window.Telegram?.WebApp;
+
+    if (webApp?.Serverless && typeof webApp.Serverless.call === 'function') {
+      return new Promise((resolve, reject) => {
+        webApp.Serverless.call(name, input ?? {}, (err, result) => {
+          if (err) {
+            reject(new Error(errorMessage(err)));
+            return;
+          }
+          resolve(result);
+        });
       });
-    });
+    }
+
+    const initData = webApp?.initData;
+    if (!initData) {
+      throw new Error('Откройте приложение внутри Telegram.');
+    }
+
+    let response;
+    try {
+      response = await fetch(`/api/${encodeURIComponent(name)}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Telegram-Init-Data': initData,
+        },
+        body: JSON.stringify(input ?? {}),
+      });
+    } catch {
+      throw new Error('Нет связи с сервером. Проверьте интернет и повторите.');
+    }
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) {
+      const error = new Error(payload.description || 'Ошибка запроса');
+      error.type = payload.error_type;
+      error.parameters = payload.parameters;
+      throw error;
+    }
+    return payload.result;
   }
 
   async function loadStats({ silent = false } = {}) {

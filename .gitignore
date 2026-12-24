@@ -10,3 +10,10 @@ node_modules/
 .pnpm-store/
 .pnpm-cache/
 *.log
+.env
+data/
+*.sqlite
+*.sqlite-*
+*.tgz
+.wrangler/
+cf-probe/node_modules/

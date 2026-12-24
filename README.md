@@ -90,7 +90,7 @@ $env:UI_SCREENSHOT = 'docs/screenshot.png'
 npm run test:ui
 ```
 
-## Публикация и запуск в Telegram
+## Публикация и запуск в Telegram Serverless
 
 > Публикация и миграция базы **не выполняются автоматически**. Шаги ниже нужно
 > запустить вручную, когда вы будете готовы. Сначала обязательно посмотрите
@@ -248,12 +248,206 @@ npx tgcloud migrate --dry-run   # только если менялась схе�
 схема — после предпросмотра примените её командой `npx tgcloud migrate`
 (или `--safe`). Сборка фронтенда не требуется: `web/` загружается как есть.
 
+## Запуск на Yandex Cloud (ВМ + Docker Compose)
+
+Этот вариант не требует раннего доступа Telegram Serverless: приложение
+работает как обычный Node.js-сервер в контейнере, данные хранятся в SQLite на
+постоянном диске ВМ. Проект уже адаптирован:
+
+- `server/` — HTTP-сервер: статика из `web/`, `POST /api/getStats`,
+  `POST /api/addCup`, `POST /telegram/webhook`, `GET /healthz`;
+- `server/init-data.js` — проверка подписи Telegram `initData` по алгоритму
+  `HMAC-SHA256(WebAppData, BOT_TOKEN)` и срока `auth_date`;
+- `server/sdk.js` — локальная замена платформенного `sdk` поверх встроенного
+  `node:sqlite` и Bot API; модули из `tgcloud/` не переписаны;
+- `web/app.js` сам выбирает транспорт: официальный `Telegram.WebApp.Serverless.call`
+  или обычный `fetch('/api/...')` с заголовком `X-Telegram-Init-Data`;
+- `Dockerfile`, `docker-compose.yml`, `deploy/Caddyfile` — контейнер приложения
+  и Caddy, который автоматически получает HTTPS-сертификат Let's Encrypt;
+- `server/setup-telegram.mjs` — устанавливает webhook бота и кнопку меню «Кофе».
+
+### 1. Создайте ВМ
+
+В [консоли Yandex Cloud](https://console.yandex.cloud):
+
+1. Выберите каталог (folder) с платёжным аккаунтом.
+2. **Compute Cloud → Виртуальные машины → Создать ВМ**.
+3. Образ: **Ubuntu 24.04 LTS**. Зона: `ru-central1-a`.
+4. Ресурсы: **2 vCPU, 2 ГБ RAM**, диск 20–30 ГБ.
+5. Сеть: публичный IP-адрес (**Автоматически**).
+6. Доступ: SSH-ключ (создайте заранее `ssh-keygen -t ed25519` и вставьте
+   публичный ключ `~/.ssh/id_ed25519.pub`).
+7. Создайте ВМ и скопируйте её публичный IP.
+
+Пользователь Ubuntu по умолчанию — `ubuntu` (если в карточке ВМ указан другой,
+используйте его). Подключение:
+
+```bash
+ssh ubuntu@<IP_ВМ>
+```
+
+Если вы создавали собственную группу безопасности, откройте входящие
+TCP-порты **22, 80, 443**. В группе безопасности по умолчанию весь входящий
+трафик уже разрешён.
+
+### 2. Установите Docker на ВМ
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER
+newgrp docker
+docker --version
+docker compose version
+```
+
+Если Docker Hub недоступен из вашей сети, настройте зеркало реестра (по
+состоянию на 2026 год для российских сетей рекомендуют GitVerse и зеркало
+Google):
+
+```bash
+sudo tee /etc/docker/daemon.json >/dev/null <<'EOF'
+{
+  "registry-mirrors": ["https://dh-mirror.gitverse.ru", "https://mirror.gcr.io"]
+}
+EOF
+sudo systemctl restart docker
+```
+
+### 3. Скопируйте проект на ВМ
+
+На своём компьютере в папке проекта выполните (PowerShell):
+
+```powershell
+ssh ubuntu@<IP_ВМ> "mkdir -p ~/coffee"
+scp -r server tgcloud web deploy Dockerfile docker-compose.yml .env.example package.json ubuntu@<IP_ВМ>:~/coffee/
+```
+
+Файлы `docs/`, `tests/`, `.git/` на ВМ не нужны.
+
+### 4. Настройте `.env`
+
+На ВМ:
+
+```bash
+cd ~/coffee
+cp .env.example .env
+openssl rand -hex 24
+nano .env
+```
+
+Заполните:
+
+```dotenv
+BOT_TOKEN=<токен @electroprovod_bot от @BotFather, /token>
+WEBHOOK_SECRET=<результат openssl rand -hex 24>
+DOMAIN=<домен или IP-через-дефисы.sslip.io>
+PUBLIC_URL=https://<тот же домен>
+INIT_DATA_MAX_AGE_SECONDS=86400
+```
+
+Варианты `DOMAIN`:
+
+- **Есть свой домен**: добавьте A-запись, например `coffee.example.ru → <IP_ВМ>`,
+  затем `DOMAIN=coffee.example.ru`, `PUBLIC_URL=https://coffee.example.ru`.
+- **Домена нет**: используйте временный домен `sslip.io`. Замените точки в IP
+  на дефисы: для IP `203.0.113.10` получится
+  `DOMAIN=203-0-113-10.sslip.io`, `PUBLIC_URL=https://203-0-113-10.sslip.io`.
+  Разрешение имени и сертификат Let's Encrypt работают автоматически.
+
+Не коммитьте `.env` в git. В чатах и тикетах токен не публикуйте.
+
+### 5. Запустите контейнеры
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs -f --tail=100 app caddy
+```
+
+Проверьте доступность с ВМ или компьютера:
+
+```bash
+curl -sS https://<DOMAIN>/healthz
+# {"ok":true}
+```
+
+Первый запуск Caddy может занять до минуты, пока выпускается сертификат. Если
+сертификат не выдаётся, проверьте, что 80 и 443 открыты наружу и A-запись
+домена указывает на IP ВМ.
+
+### 6. Подключите бота к приложению
+
+На ВМ:
+
+```bash
+docker compose exec app node server/setup-telegram.mjs
+```
+
+Скрипт вызовет Bot API `setWebhook` (адрес
+`https://<DOMAIN>/telegram/webhook`, секрет из `WEBHOOK_SECRET`,
+`allowed_updates: ["message"]`) и `setChatMenuButton` (кнопка **Кофе** со
+ссылкой на `https://<DOMAIN>/`). Оба токена для этого уже лежат в `.env`.
+
+Проверьте статус webhook:
+
+```bash
+curl -sS "https://api.telegram.org/bot<BOT_TOKEN>/getWebhookInfo"
+```
+
+Должно быть поле `"url": "https://<DOMAIN>/telegram/webhook"` и не быть
+`last_error_message`.
+
+### 7. Проверьте в Telegram
+
+1. Откройте [@electroprovod_bot](https://t.me/electroprovod_bot) и нажмите
+   **Start** (или отправьте `/start`).
+2. Нажмите кнопку **Кофе** слева от поля ввода.
+3. Нажмите **Латте** — появится «Записано: Латте», счётчики обновятся.
+4. Второй сотрудник открывает того же бота, нажимает Start → Кофе → отмечает
+   напиток. Оба видят общую статистику, у каждого свои счётчики.
+
+### 8. Обновление, перезапуск и резервная копия
+
+```bash
+# обновить код (скопировать изменённые файлы заново), затем:
+cd ~/coffee
+docker compose up -d --build
+
+# перезапуск
+docker compose restart
+
+# резервная копия базы SQLite
+docker compose cp app:/data/coffee.sqlite ./backup-$(date +%F).sqlite
+```
+
+Тома `coffee-data`, `caddy-data`, `caddy-config` сохраняют базу, сертификаты и
+переживают пересоздание контейнеров. `docker compose down` тома не удаляет;
+`docker compose down -v` удаляет данные.
+
+Стоимость: работающая ВМ тарифицируется постоянно; уточняйте цену в
+[калькуляторе Yandex Cloud](https://yandex.cloud/ru/prices) перед созданием.
+
+## Альтернатива: Yandex Serverless Containers + YDB
+
+Если не хочется платить за постоянно работающую ВМ и нужен HTTPS-адрес без
+своего домена, подходит публичный Serverless Container с HTTPS-вызовом
+`https://<id>.containers.yandexcloud.net`. Но файловая система контейнера
+временная, поэтому SQLite в ней не подходит как общая база: контейнерный слой
+данных придётся переписать с `node:sqlite` на YDB (сервисная база Yandex Cloud,
+есть бесплатный объём) и настроить сервисный аккаунт с ролью на YDB. Dockerfile
+и HTTP-часть из этого проекта при этом переиспользуются; нужна отдельная
+доработка слоя данных. Этот вариант в текущей версии не реализован.
+
 ## Что проверено локально
 
 - 8 backend-тестов: счётчики, общая статистика, несколько пользователей,
   сохранение после переоткрытия базы, обновление профиля, ошибки, защита от
   подмены пользователя, параллельные нажатия.
 - 2 теста обработчика сообщений.
+- 5 тестов сервера для Yandex Cloud: проверка подписи `initData`, отказы 401,
+  API, статика, перезапуск с сохранением SQLite, webhook и вызов Bot API.
 - UI-тест в headless-браузере с viewport 390px: меню, клики, личные и общие
   счётчики, запись в базу, отсутствие горизонтальной прокрутки.
 

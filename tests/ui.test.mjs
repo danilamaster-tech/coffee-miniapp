@@ -112,28 +112,8 @@ window.Telegram = {
   WebApp: {
     ready: function () {},
     expand: function () {},
-    Serverless: {
-      call: function (name, input, callback) {
-        fetch('/api/' + encodeURIComponent(name), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(input || {})
-        }).then(function (response) {
-          return response.json().catch(function () { return {}; }).then(function (payload) {
-            if (!response.ok) {
-              var error = new Error(payload.description || 'Ошибка запроса');
-              error.type = payload.error_type;
-              error.parameters = payload.parameters;
-              callback(error);
-              return;
-            }
-            callback(null, payload.result);
-          });
-        }).catch(function (error) {
-          callback(error);
-        });
-      }
-    }
+    initData: 'test-init-data',
+    initDataUnsafe: { user: { id: 101, first_name: 'Анна' } }
   }
 };
 `;

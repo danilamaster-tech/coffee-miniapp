@@ -1,0 +1,14 @@
+.git
+.gitignore
+.tgcloud
+node_modules
+.tmp
+.cache
+.pnpm-home
+docs
+tests
+.env
+data
+*.sqlite
+*.sqlite-*
+*.tgz
