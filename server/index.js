@@ -4,15 +4,22 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 import {
-  applySchema,
   closeDatabase,
   openDatabase,
 } from './sdk.js';
+import { migrateDatabase } from './db.js';
 import { verifyInitData } from './init-data.js';
-import * as schema from '../tgcloud/schema.js';
 import getStatsEndpoint from '../tgcloud/endpoints/getStats.js';
 import addCupEndpoint from '../tgcloud/endpoints/addCup.js';
+import getArchivesEndpoint from '../tgcloud/endpoints/getArchives.js';
+import getArchiveEndpoint from '../tgcloud/endpoints/getArchive.js';
+import getScheduleEndpoint from '../tgcloud/endpoints/getSchedule.js';
+import adminGetSettingsEndpoint from '../tgcloud/endpoints/adminGetSettings.js';
+import adminUpdateCostsEndpoint from '../tgcloud/endpoints/adminUpdateCosts.js';
+import adminResetPeriodEndpoint from '../tgcloud/endpoints/adminResetPeriod.js';
+import adminUpdateQueueEndpoint from '../tgcloud/endpoints/adminUpdateQueue.js';
 import messageHandler from '../tgcloud/handlers/message.js';
+import { startScheduler } from '../tgcloud/lib/schedule.js';
 
 const SERVER_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = path.resolve(SERVER_ROOT, '..', 'web');
@@ -22,11 +29,22 @@ const STATIC_FILES = new Map([
   ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8' }],
   ['/styles.css', { file: 'styles.css', type: 'text/css; charset=utf-8' }],
   ['/app.js', { file: 'app.js', type: 'text/javascript; charset=utf-8' }],
+  [
+    '/vendor/telegram-web-app.js',
+    { file: 'vendor/telegram-web-app.js', type: 'text/javascript; charset=utf-8' },
+  ],
 ]);
 
 const API_ROUTES = {
   getStats: getStatsEndpoint,
   addCup: addCupEndpoint,
+  getArchives: getArchivesEndpoint,
+  getArchive: getArchiveEndpoint,
+  getSchedule: getScheduleEndpoint,
+  adminGetSettings: adminGetSettingsEndpoint,
+  adminUpdateCosts: adminUpdateCostsEndpoint,
+  adminResetPeriod: adminResetPeriodEndpoint,
+  adminUpdateQueue: adminUpdateQueueEndpoint,
 };
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -141,7 +159,7 @@ export function createCoffeeServer(options = {}) {
   if (!botToken) throw new Error('BOT_TOKEN не задан');
   fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
   openDatabase(dbPath);
-  applySchema(schema);
+  migrateDatabase();
 
   async function handleApi(req, res, name) {
     if (req.method !== 'POST') {
@@ -179,7 +197,14 @@ export function createCoffeeServer(options = {}) {
       sendJson(res, 200, { ok: true, result });
     } catch (error) {
       if (error && error.name === 'EndpointError') {
-        sendJson(res, 400, {
+        const code = error.parameters?.code;
+        const forbiddenCodes = new Set([
+          'NO_ACCESS',
+          'FORBIDDEN',
+          'ACCESS_NOT_CONFIGURED',
+        ]);
+        const status = code === 'AUTH' ? 401 : forbiddenCodes.has(code) ? 403 : 400;
+        sendJson(res, status, {
           ok: false,
           error_type: 'ENDPOINT_ERROR',
           description: error.description ?? error.message,
@@ -297,6 +322,7 @@ export async function start() {
     server.listen(port, host, resolve);
   });
   console.log(`Coffee Mini App слушает http://${host}:${port}, база: ${dbPath}`);
+  startScheduler();
 
   const shutdown = async () => {
     try {

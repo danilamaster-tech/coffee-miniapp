@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <title>Кофе</title>
     <link rel="stylesheet" href="./styles.css" />
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="./vendor/telegram-web-app.js"></script>
   </head>
   <body>
     <div class="app">
@@ -26,27 +26,135 @@
         <button id="retry" class="retry" type="button">Повторить</button>
       </div>
 
+      <nav id="tabs" class="tabs" aria-label="Разделы" hidden>
+        <button type="button" class="tab-btn active" data-tab="coffee" aria-current="page">Кофе</button>
+        <button type="button" class="tab-btn" data-tab="schedule">Расписание</button>
+        <button type="button" class="tab-btn" data-tab="admin" id="tab-admin" hidden>Админ</button>
+      </nav>
+
       <main>
-        <section class="card" aria-labelledby="my-title">
-          <div class="section-head">
-            <h2 id="my-title">Мои чашки</h2>
-            <span id="my-total" class="pill">0</span>
-          </div>
-          <div id="menu" class="menu" aria-busy="true"></div>
-          <p id="status" class="status" role="status" aria-live="polite"></p>
+        <section id="view-coffee" data-view="coffee">
+          <section class="card" aria-labelledby="menu-title">
+            <div class="section-head">
+              <h2 id="menu-title">Выберите напиток</h2>
+              <span id="period-label" class="muted"></span>
+            </div>
+            <div id="menu" class="menu" aria-busy="true"></div>
+            <label class="syrup-toggle">
+              <input id="syrup-toggle" type="checkbox" />
+              <span>Добавить сироп <span id="syrup-label" class="muted"></span></span>
+            </label>
+            <p id="status" class="status" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="card" aria-labelledby="stats-title">
+            <div class="section-head">
+              <h2 id="stats-title">Статистика за период</h2>
+              <span id="all-total" class="pill">0 чашек</span>
+            </div>
+            <p id="period-range" class="muted period-range"></p>
+            <div id="totals" class="totals"></div>
+            <div id="my-summary" class="my-summary"></div>
+            <div id="users" class="users"></div>
+          </section>
+
+          <section class="card" aria-labelledby="archive-title">
+            <div class="section-head">
+              <h2 id="archive-title">Архив периодов</h2>
+              <span id="archive-count" class="muted"></span>
+            </div>
+            <div id="archives" class="archives"></div>
+            <div id="archive-detail" class="archive-detail" hidden></div>
+          </section>
         </section>
 
-        <section class="card" aria-labelledby="stats-title">
-          <div class="section-head">
-            <h2 id="stats-title">Общая статистика</h2>
-            <span id="all-total" class="muted">Всего: 0 чашек</span>
-          </div>
-          <div id="totals" class="totals"></div>
-          <div id="users" class="users"></div>
+        <section id="view-schedule" data-view="schedule" hidden>
+          <section class="card">
+            <div class="section-head">
+              <h2>Расписание дежурств</h2>
+              <button type="button" id="schedule-refresh" class="btn-small">Обновить</button>
+            </div>
+            <div id="schedule-status" class="status"></div>
+            <div id="schedule-content" hidden>
+              <div id="schedule-today" class="duty-today"></div>
+              <h3>Ближайшие дежурства</h3>
+              <div id="schedule-upcoming" class="schedule-list"></div>
+              <h3>Очередь</h3>
+              <ol id="schedule-queue" class="plain-queue"></ol>
+              <p class="muted footnote-inline">
+                Рабочие дни — производственный календарь РФ 2026–2027.
+                Уведомление о дежурном отправляется в рабочий чат в 15:45 (Москва).
+              </p>
+            </div>
+          </section>
+        </section>
+
+        <section id="view-admin" data-view="admin" hidden>
+          <section class="card">
+            <h2>Себестоимость и рецепты</h2>
+            <p class="muted">
+              Цены за килограмм/литр. Стоимость чашки считается автоматически.
+              Изменения влияют только на будущие чашки.
+            </p>
+            <form id="costs-form">
+              <div id="costs-prices" class="form-grid"></div>
+              <label class="field">
+                <span>Сироп, г на одну порцию</span>
+                <input id="syrup-grams" type="number" min="1" step="1" inputmode="decimal" />
+              </label>
+              <h3>Рецепты напитков</h3>
+              <div id="costs-recipes" class="recipes-grid"></div>
+              <button type="submit" class="btn-primary" id="save-costs">Сохранить цены и рецепты</button>
+              <p id="costs-status" class="status"></p>
+            </form>
+          </section>
+
+          <section class="card">
+            <h2>Отчётный период</h2>
+            <p id="admin-period-info" class="muted"></p>
+            <button type="button" id="reset-period" class="btn-danger">Сбросить период</button>
+            <p class="muted">Текущие счётчики обнулятся, а период будет отправлен в архив.</p>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <h2>Очередь дежурств</h2>
+              <button type="button" id="save-queue" class="btn-primary btn-small">Сохранить</button>
+            </div>
+            <p class="muted">
+              Перетаскивайте сотрудников в нужном порядке или используйте стрелки.
+              Дежурства идут по рабочим дням циклически.
+            </p>
+            <div class="queue-editor">
+              <div>
+                <h3>Очередь</h3>
+                <div id="admin-queue" class="drag-list" data-drop="queue"></div>
+              </div>
+              <div>
+                <h3>Свободные сотрудники</h3>
+                <div id="admin-candidates" class="drag-list" data-drop="candidates"></div>
+              </div>
+            </div>
+            <p id="queue-status" class="status"></p>
+          </section>
         </section>
       </main>
 
       <p class="footnote">Счётчики общие для всех сотрудников.</p>
+    </div>
+
+    <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <h3 id="modal-title">Сбросить отчётный период?</h3>
+        <p id="modal-text">
+          Текущие счётчики будут обнулены. Период будет отправлен в архив и останется
+          доступен в разделе «Архив периодов». Отменить это действие нельзя.
+        </p>
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel" class="btn-secondary">Отмена</button>
+          <button type="button" id="modal-confirm" class="btn-danger">Сбросить и архивировать</button>
+        </div>
+      </div>
     </div>
 
     <script src="./app.js"></script>

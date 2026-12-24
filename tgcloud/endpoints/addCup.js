@@ -1,7 +1,8 @@
-import { addCup, getCoffeeStats, requireTelegramUser } from '../lib/coffee.js';
+import { requireAllowedUser } from '../lib/access.js';
+import { addCup, getCoffeeStats } from '../lib/coffee.js';
 
 export default async function (input, ctx) {
-  const profile = requireTelegramUser(ctx);
-  await addCup(profile, input?.drink);
-  return getCoffeeStats(profile);
+  const { profile, isAdmin } = await requireAllowedUser(ctx);
+  await addCup(profile, input?.drink, Boolean(input?.withSyrup));
+  return getCoffeeStats(profile, isAdmin);
 }

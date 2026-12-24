@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Минимальное Telegram Mini App для учёта выпитого кофе (Telegram Serverless или Yandex Cloud VM)",
   "scripts": {
-    "test": "node tests/coffee.test.mjs && node tests/handler.test.mjs && node tests/server.test.mjs && node tests/ui.test.mjs",
+    "test": "node tests/coffee.test.mjs && node tests/handler.test.mjs && node tests/schedule.test.mjs && node tests/server.test.mjs && node tests/ui.test.mjs",
+    "test:core": "node tests/coffee.test.mjs && node tests/handler.test.mjs && node tests/schedule.test.mjs && node tests/server.test.mjs",
     "test:server": "node tests/server.test.mjs",
     "test:ui": "node tests/ui.test.mjs",
     "start": "node index.js",
