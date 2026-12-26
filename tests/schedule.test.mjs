@@ -24,7 +24,6 @@ const { migrateDatabase } = await import('../server/db.js');
 const { saveUser } = await import('../tgcloud/lib/user.js');
 const { isWorkday, CALENDAR_YEARS } = await import('../tgcloud/lib/calendar.js');
 const {
-  confirmDuty,
   getQueue,
   getScheduleView,
   maybeSendDutyNotification,
@@ -229,33 +228,5 @@ test('API очереди: только админ, только известны
   } finally {
     await app.close();
     cleanupDb(dbPath);
-  }
-});
-
-test('Подмена сохраняет назначение и очередь, повтор не перезаписывает исполнителя', async () => {
-  const file = newDbPath();
-  openDatabase(file);
-  migrateDatabase();
-  try {
-    const now = new Date('2026-12-24T10:00:00Z');
-    for (const user of [ANNA, BORIS]) await saveUser(profileOf(user));
-    await updateQueue(profileOf(ADMIN), [ANNA.id, BORIS.id], now);
-    const before = await getScheduleView(now);
-    const claim = (user) => confirmDuty(profileOf(user), before.today.date, now);
-    await assert.rejects(confirmDuty(profileOf(ANNA), '2026-12-25', now));
-    await claim(BORIS);
-    const after = await claim(BORIS);
-    assert.equal(after.performedBy.tgId, BORIS.id);
-    assert.equal(after.todayDuty.tgId, ANNA.id);
-    assert.deepEqual(after.upcoming, before.upcoming);
-    await assert.rejects(claim(ANNA), (err) => err.parameters.code === 'DUTY_TAKEN');
-    const tomorrow = new Date('2026-12-25T10:00:00Z');
-    const next = await getScheduleView(tomorrow);
-    assert.equal(next.performedBy, null);
-    const own = await confirmDuty(profileOf(BORIS), next.today.date, tomorrow);
-    assert.equal(own.performedBy.tgId, own.todayDuty.tgId);
-  } finally {
-    closeDatabase();
-    cleanupDb(file);
   }
 });

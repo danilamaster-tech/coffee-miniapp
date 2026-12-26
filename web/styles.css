@@ -1,14 +1,14 @@
 :root {
-  color-scheme: light;
-  --bg: #f6f1ea;
-  --surface: #fffdfa;
-  --surface-2: #f3e9dd;
-  --text: #30221c;
-  --hint: #716055;
-  --accent: #814326;
-  --accent-text: #fff;
-  --line: #e6d9cd;
-  --danger: #ac3025;
+  color-scheme: light dark;
+  --bg: var(--tg-theme-bg-color, #f4eee6);
+  --surface: var(--tg-theme-section-bg-color, var(--tg-theme-secondary-bg-color, #fffdf9));
+  --surface-2: var(--tg-theme-secondary-bg-color, #f2e8db);
+  --text: var(--tg-theme-text-color, #2a2118);
+  --hint: var(--tg-theme-hint-color, #85786a);
+  --accent: var(--tg-theme-button-color, #8a4b2a);
+  --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  --line: var(--tg-theme-section-separator-color, rgba(120, 96, 70, 0.16));
+  --danger: var(--tg-theme-destructive-text-color, #b3261e);
   --radius: 20px;
 }
 
@@ -365,59 +365,10 @@ h2 {
   cursor: pointer;
 }
 
-.syrup-toggle {
-  min-height: 48px;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-user-select: none;
-  user-select: none;
-  touch-action: manipulation;
-}
-
 .syrup-toggle input {
-  -webkit-appearance: none;
-  appearance: none;
-  order: 1;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 26px;
-  margin: 0 0 0 auto;
-  padding: 3px;
-  border: none;
-  border-radius: 20px;
-  background: #82776e;
-  cursor: pointer;
-}
-
-.syrup-toggle input::before {
-  content: '';
-  display: block;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: white;
-}
-
-.syrup-toggle input:checked { background: var(--accent); }
-.syrup-toggle input:checked::before { transform: translateX(18px); }
-.syrup-toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.syrup-toggle input:disabled, .duty-action:disabled { opacity: .55; }
-
-.duty-action {
-  margin-top: 12px;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--accent);
-  color: var(--accent-text);
-  cursor: pointer;
-}
-
-.duty-card .duty-result {
-  margin-top: 10px;
-  font-weight: 600;
-  color: #29634c;
-  overflow-wrap: anywhere;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
 }
 
 .syrup-toggle .muted {

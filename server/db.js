@@ -69,12 +69,6 @@ export function migrateDatabase() {
       added_at INTEGER NOT NULL DEFAULT (unixepoch())
     );
 
-    CREATE TABLE IF NOT EXISTS duty_completions (
-      work_date TEXT PRIMARY KEY,
-      performed_by INTEGER NOT NULL REFERENCES users(tg_id),
-      confirmed_at INTEGER NOT NULL DEFAULT (unixepoch())
-    );
-
     CREATE TABLE IF NOT EXISTS duty_assignments (
       work_date TEXT PRIMARY KEY,
       tg_id INTEGER NOT NULL,

@@ -106,11 +106,6 @@ export async function getScheduleView(now = new Date()) {
 
   const queue = await getQueue();
   const started = await getSetting('queue_started_date');
-  const completed = await db.get(
-    `SELECT u.tg_id, u.first_name, u.last_name, u.username
-     FROM duty_completions c JOIN users u ON u.tg_id = c.performed_by
-     WHERE c.work_date = :date`, { ':date': today }
-  );
   const todayDuty = await getAssignmentForDate(today);
   const last = await getLastAssignmentSince(started);
 
@@ -138,7 +133,6 @@ export async function getScheduleView(now = new Date()) {
       dayOffReason: dayOffReason(today),
     },
     todayDuty,
-    performedBy: completed ? queueUser(completed) : null,
     queue,
     upcoming,
     queueStartedDate: started || null,
@@ -200,7 +194,7 @@ export async function updateQueue(profile, orderedUserIds, now = new Date()) {
     throw error;
   }
 
-  return getScheduleView(now);
+  return getScheduleView();
 }
 
 export async function maybeSendDutyNotification(now = new Date()) {
@@ -257,23 +251,4 @@ export function startScheduler({ intervalMs = 30_000 } = {}) {
   const timer = setInterval(tick, intervalMs);
   if (typeof timer.unref === 'function') timer.unref();
   return () => clearInterval(timer);
-}
-
-export async function confirmDuty(profile, date, now = new Date()) {
-  if (date !== moscowDateString(now) || !isWorkday(date) || !(await getAssignmentForDate(date))) {
-    throw new EndpointError('Обновите расписание. Подтвердить можно только сегодняшнюю смену.', {
-      code: 'INVALID_DUTY',
-    });
-  }
-  // The date key serializes competing claims. Retries by the same person are safe.
-  await db.run(
-    `INSERT INTO duty_completions (work_date, performed_by)
-     VALUES (:date, :actor) ON CONFLICT(work_date) DO NOTHING`,
-    { ':date': date, ':actor': profile.tgId }
-  );
-  const view = await getScheduleView(now);
-  if (view.performedBy?.tgId !== Number(profile.tgId)) {
-    throw new EndpointError('Смена уже подтверждена. Обновите расписание.', { code: 'DUTY_TAKEN' });
-  }
-  return view;
 }
