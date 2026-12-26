@@ -49,6 +49,10 @@
     adminCandidates: byId('admin-candidates'),
     queueStatus: byId('queue-status'),
     saveQueue: byId('save-queue'),
+    purchaseModal: byId('purchase-modal'),
+    purchaseDetails: byId('purchase-details'),
+    purchaseCancel: byId('purchase-cancel'),
+    purchaseConfirm: byId('purchase-confirm'),
     modal: byId('modal'),
     modalCancel: byId('modal-cancel'),
     modalConfirm: byId('modal-confirm'),
@@ -76,6 +80,7 @@
     archiveLoadingId: null,
     archiveError: null,
     modalOpen: false,
+    pendingPurchase: null,
     drag: null,
   };
 
@@ -232,7 +237,7 @@
       const counter = make('span', 'drink-count', `У вас: ${count}`);
 
       button.append(mark, plus, name, cost, counter);
-      button.addEventListener('click', () => addCup(drink.id));
+      button.addEventListener('click', () => openPurchaseModal(drink));
       return button;
     });
     els.menu.replaceChildren(...buttons);
@@ -828,12 +833,33 @@
     }
   }
 
-  async function addCup(drinkId) {
+  function openPurchaseModal(drink) {
+    if (state.busy || state.pendingPurchase) return;
+    const withSyrup = els.syrupToggle.checked;
+    state.pendingPurchase = { drinkId: drink.id, withSyrup };
+    const cost = Number(drink.cost) + (withSyrup ? Number(state.stats.syrup.cost) : 0);
+    els.purchaseDetails.textContent = `${drink.title}${withSyrup ? ' с сиропом' : ''} — ${formatMoney(cost)}`;
+    els.purchaseModal.hidden = false;
+    els.purchaseCancel.focus();
+  }
+
+  function closePurchaseModal() {
+    state.pendingPurchase = null;
+    els.purchaseModal.hidden = true;
+  }
+
+  function confirmPurchase() {
+    if (!state.pendingPurchase || state.busy) return;
+    const { drinkId, withSyrup } = state.pendingPurchase;
+    closePurchaseModal();
+    addCup(drinkId, withSyrup);
+  }
+
+  async function addCup(drinkId, withSyrup) {
     if (state.busy || !state.stats) return;
     state.busy = true;
     state.notice = null;
     render();
-    const withSyrup = els.syrupToggle.checked;
     const id = ++state.requestId;
     try {
       const stats = await callApi('addCup', { drink: drinkId, withSyrup });
@@ -1065,6 +1091,14 @@
   els.scheduleRefresh.addEventListener('click', () => loadSchedule());
   els.costsForm.addEventListener('submit', saveCosts);
   els.resetPeriod.addEventListener('click', openResetModal);
+  els.purchaseCancel.addEventListener('click', closePurchaseModal);
+  els.purchaseConfirm.addEventListener('click', confirmPurchase);
+  els.purchaseModal.addEventListener('click', (event) => {
+    if (event.target === els.purchaseModal) closePurchaseModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && state.pendingPurchase) closePurchaseModal();
+  });
   els.modalCancel.addEventListener('click', closeResetModal);
   els.modalConfirm.addEventListener('click', confirmReset);
   els.modal.addEventListener('click', (event) => {

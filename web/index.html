@@ -143,6 +143,17 @@
       <p class="footnote">Счётчики общие для всех сотрудников.</p>
     </div>
 
+    <div id="purchase-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="purchase-title" aria-describedby="purchase-details">
+      <div class="modal-card">
+        <h3 id="purchase-title">Подтвердить покупку?</h3>
+        <p id="purchase-details"></p>
+        <div class="modal-actions">
+          <button type="button" id="purchase-cancel" class="btn-secondary">Отмена</button>
+          <button type="button" id="purchase-confirm" class="btn-primary">Подтвердить</button>
+        </div>
+      </div>
+    </div>
+
     <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-card">
         <h3 id="modal-title">Сбросить отчётный период?</h3>

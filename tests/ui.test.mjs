@@ -131,12 +131,19 @@ const driver = `
     if (!latteText.includes('49,10')) throw new Error('Стоимость латте: ' + latteText);
 
     document.querySelector('[data-drink="latte"]').click();
+    if (document.getElementById('purchase-modal').hidden || !text('#purchase-details').includes('Латте — 49,10')) throw new Error('Нет подтверждения латте');
+    document.getElementById('purchase-cancel').click();
+    if (!text('#my-summary').includes('0 чашек')) throw new Error('Отмена изменила итог');
+    document.querySelector('[data-drink="latte"]').click();
+    document.getElementById('purchase-confirm').click();
     await waitFor(function () { return text('#status') === 'Записано: Латте'; }, 'запись латте');
     await waitFor(function () { return text('#my-summary').includes('1 чашка') && text('#my-summary').includes('49,10'); }, 'итог после латте');
 
     const syrup = document.getElementById('syrup-toggle');
     syrup.click();
     document.querySelector('[data-drink="espresso"]').click();
+    if (!text('#purchase-details').includes('Эспрессо с сиропом — 29,10')) throw new Error('Неверные детали покупки с сиропом');
+    document.getElementById('purchase-confirm').click();
     await waitFor(function () { return text('#status') === 'Записано: Эспрессо с сиропом'; }, 'запись эспрессо с сиропом');
     await waitFor(function () { return text('#my-summary').includes('2 чашки') && text('#my-summary').includes('78,20'); }, 'итог после сиропа');
     await waitFor(function () { return document.querySelectorAll('#users .user-card').length >= 1; }, 'карточки сотрудников');
