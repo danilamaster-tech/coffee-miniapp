@@ -122,7 +122,10 @@ async function getDrinkCatalog(costData) {
   };
 }
 
-export async function addCup(profile, drink, withSyrup = false) {
+export async function addCup(profile, drink, withSyrup = false, quantity = 1) {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    throw new EndpointError('Количество должно быть от 1 до 100', { code: 'INVALID_QUANTITY' });
+  }
   if (!isDrink(drink)) {
     throw new EndpointError('Неизвестный напиток', { code: 'INVALID_DRINK' });
   }
@@ -135,9 +138,11 @@ export async function addCup(profile, drink, withSyrup = false) {
 
   await db.run(
     `INSERT INTO cups (tg_id, drink, period_id, unit_cost, with_syrup)
-     VALUES (:tgId, :drink, :periodId, :unitCost, :withSyrup)`,
+     WITH RECURSIVE numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < :quantity)
+     SELECT :tgId, :drink, :periodId, :unitCost, :withSyrup FROM numbers`,
     {
       ':tgId': profile.tgId,
+      ':quantity': quantity,
       ':drink': drink,
       ':periodId': Number(period.id),
       ':unitCost': unitCost,

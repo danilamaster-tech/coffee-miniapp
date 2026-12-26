@@ -34,6 +34,7 @@ body {
 button {
   font: inherit;
   color: inherit;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .app {
@@ -1079,3 +1080,9 @@ h2 {
     transition: none;
   }
 }
+
+.purchase-price { font-size: 2rem; font-weight: 700; color: var(--text); }
+.purchase-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 20px; }
+.purchase-quantity { display: flex; align-items: center; gap: 14px; }
+.purchase-total { border-top: 1px solid var(--border, #555); padding-top: 20px; }
+.purchase-actions { margin-top: 20px; }

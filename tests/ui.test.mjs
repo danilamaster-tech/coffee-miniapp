@@ -131,7 +131,7 @@ const driver = `
     if (!latteText.includes('49,10')) throw new Error('Стоимость латте: ' + latteText);
 
     document.querySelector('[data-drink="latte"]').click();
-    if (document.getElementById('purchase-modal').hidden || !text('#purchase-details').includes('Латте — 49,10')) throw new Error('Нет подтверждения латте');
+    if (document.getElementById('purchase-modal').hidden || text('#purchase-title') !== 'Латте' || !text('#purchase-total').includes('49,10')) throw new Error('Нет подтверждения латте');
     document.getElementById('purchase-cancel').click();
     if (!text('#my-summary').includes('0 чашек')) throw new Error('Отмена изменила итог');
     document.querySelector('[data-drink="latte"]').click();
@@ -139,13 +139,16 @@ const driver = `
     await waitFor(function () { return text('#status') === 'Записано: Латте'; }, 'запись латте');
     await waitFor(function () { return text('#my-summary').includes('1 чашка') && text('#my-summary').includes('49,10'); }, 'итог после латте');
 
-    const syrup = document.getElementById('syrup-toggle');
-    syrup.click();
     document.querySelector('[data-drink="espresso"]').click();
-    if (!text('#purchase-details').includes('Эспрессо с сиропом — 29,10')) throw new Error('Неверные детали покупки с сиропом');
+    document.getElementById('syrup-toggle').click();
+    document.getElementById('purchase-plus').click();
+    if (!text('#purchase-total').includes('58,20')) throw new Error('Неверная стоимость двух напитков с сиропом');
+    document.getElementById('purchase-minus').click();
+    if (!text('#purchase-total').includes('29,10')) throw new Error('Неверная стоимость напитка с сиропом');
+    document.getElementById('purchase-plus').click();
     document.getElementById('purchase-confirm').click();
-    await waitFor(function () { return text('#status') === 'Записано: Эспрессо с сиропом'; }, 'запись эспрессо с сиропом');
-    await waitFor(function () { return text('#my-summary').includes('2 чашки') && text('#my-summary').includes('78,20'); }, 'итог после сиропа');
+    await waitFor(function () { return text('#status') === 'Записано: Эспрессо с сиропом · 2 чашки'; }, 'запись эспрессо с сиропом');
+    await waitFor(function () { return text('#my-summary').includes('3 чашки') && text('#my-summary').includes('107,30'); }, 'итог после сиропа');
     await waitFor(function () { return document.querySelectorAll('#users .user-card').length >= 1; }, 'карточки сотрудников');
     if (!text('#users').includes('Анна Иванова')) throw new Error('Нет карточки Анны');
 
@@ -174,6 +177,9 @@ const driver = `
 
     await waitFor(function () { return document.querySelectorAll('#admin-queue .drag-item').length === 2; }, 'очередь в админке');
     if (!text('#admin-queue').includes('Анна Иванова')) throw new Error('Очередь не содержит Анну');
+    document.querySelector('#admin-queue .drag-item button[title="Ниже"]').click();
+    document.getElementById('save-queue').click();
+    await waitFor(function () { return text('#queue-status') === 'Очередь сохранена'; }, 'сохранение очереди');
 
     document.getElementById('reset-period').click();
     await waitFor(function () { return !document.getElementById('modal').hidden; }, 'модальное окно сброса');

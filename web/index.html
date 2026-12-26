@@ -40,10 +40,6 @@
               <span id="period-label" class="muted"></span>
             </div>
             <div id="menu" class="menu" aria-busy="true"></div>
-            <label class="syrup-toggle">
-              <input id="syrup-toggle" type="checkbox" />
-              <span>Добавить сироп <span id="syrup-label" class="muted"></span></span>
-            </label>
             <p id="status" class="status" role="status" aria-live="polite"></p>
           </section>
 
@@ -145,9 +141,22 @@
 
     <div id="purchase-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="purchase-title" aria-describedby="purchase-details">
       <div class="modal-card">
-        <h3 id="purchase-title">Подтвердить покупку?</h3>
-        <p id="purchase-details"></p>
-        <div class="modal-actions">
+        <h3 id="purchase-title"></h3>
+        <p id="purchase-unit-price" class="purchase-price"></p>
+        <label class="syrup-toggle">
+          <input id="syrup-toggle" type="checkbox" />
+          <span>Добавить сироп <span id="syrup-label" class="muted"></span></span>
+        </label>
+        <div class="purchase-row">
+          <span>Количество</span>
+          <div class="purchase-quantity">
+            <button type="button" id="purchase-minus" class="icon-btn" aria-label="Уменьшить количество">−</button>
+            <strong id="purchase-quantity">1</strong>
+            <button type="button" id="purchase-plus" class="icon-btn" aria-label="Увеличить количество">+</button>
+          </div>
+        </div>
+        <div id="purchase-details" class="purchase-row purchase-total"><strong>Итого</strong><strong id="purchase-total"></strong></div>
+        <div class="modal-actions purchase-actions">
           <button type="button" id="purchase-cancel" class="btn-secondary">Отмена</button>
           <button type="button" id="purchase-confirm" class="btn-primary">Подтвердить</button>
         </div>

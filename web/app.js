@@ -50,7 +50,12 @@
     queueStatus: byId('queue-status'),
     saveQueue: byId('save-queue'),
     purchaseModal: byId('purchase-modal'),
-    purchaseDetails: byId('purchase-details'),
+    purchaseTitle: byId('purchase-title'),
+    purchaseUnitPrice: byId('purchase-unit-price'),
+    purchaseTotal: byId('purchase-total'),
+    purchaseQuantity: byId('purchase-quantity'),
+    purchaseMinus: byId('purchase-minus'),
+    purchasePlus: byId('purchase-plus'),
     purchaseCancel: byId('purchase-cancel'),
     purchaseConfirm: byId('purchase-confirm'),
     modal: byId('modal'),
@@ -833,12 +838,25 @@
     }
   }
 
+  function renderPurchase() {
+    const purchase = state.pendingPurchase;
+    if (!purchase) return;
+    const unitCost = Number(purchase.drink.cost) + (els.syrupToggle.checked ? Number(state.stats.syrup.cost) : 0);
+    const total = formatMoney(unitCost * purchase.quantity);
+    els.purchaseTitle.textContent = purchase.drink.title;
+    els.purchaseUnitPrice.textContent = formatMoney(unitCost);
+    els.purchaseQuantity.textContent = String(purchase.quantity);
+    els.purchaseMinus.disabled = purchase.quantity <= 1;
+    els.purchasePlus.disabled = purchase.quantity >= 100;
+    els.purchaseTotal.textContent = total;
+    els.purchaseConfirm.textContent = `Купить за ${total}`;
+  }
+
   function openPurchaseModal(drink) {
     if (state.busy || state.pendingPurchase) return;
-    const withSyrup = els.syrupToggle.checked;
-    state.pendingPurchase = { drinkId: drink.id, withSyrup };
-    const cost = Number(drink.cost) + (withSyrup ? Number(state.stats.syrup.cost) : 0);
-    els.purchaseDetails.textContent = `${drink.title}${withSyrup ? ' с сиропом' : ''} — ${formatMoney(cost)}`;
+    els.syrupToggle.checked = false;
+    state.pendingPurchase = { drink, quantity: 1 };
+    renderPurchase();
     els.purchaseModal.hidden = false;
     els.purchaseCancel.focus();
   }
@@ -850,25 +868,26 @@
 
   function confirmPurchase() {
     if (!state.pendingPurchase || state.busy) return;
-    const { drinkId, withSyrup } = state.pendingPurchase;
+    const { drink, quantity } = state.pendingPurchase;
+    const withSyrup = els.syrupToggle.checked;
     closePurchaseModal();
-    addCup(drinkId, withSyrup);
+    addCup(drink.id, withSyrup, quantity);
   }
 
-  async function addCup(drinkId, withSyrup) {
+  async function addCup(drinkId, withSyrup, quantity) {
     if (state.busy || !state.stats) return;
     state.busy = true;
     state.notice = null;
     render();
     const id = ++state.requestId;
     try {
-      const stats = await callApi('addCup', { drink: drinkId, withSyrup });
+      const stats = await callApi('addCup', { drink: drinkId, withSyrup, quantity });
       if (id !== state.requestId) return;
       state.stats = stats;
       const drink = stats.drinks.find((item) => item.id === drinkId);
       state.notice = {
         kind: 'ok',
-        text: `Записано: ${drink ? drink.title : 'напиток'}${withSyrup ? ' с сиропом' : ''}`,
+        text: `Записано: ${drink ? drink.title : 'напиток'}${withSyrup ? ' с сиропом' : ''}${quantity > 1 ? ` · ${pluralCups(quantity)}` : ''}`,
       };
       els.syrupToggle.checked = false;
     } catch (error) {
@@ -1013,8 +1032,8 @@
   async function saveQueue() {
     if (state.queueSaving || !state.admin) return;
     state.queueSaving = true;
-    state.queueStatus.textContent = 'Сохраняем очередь…';
-    delete state.queueStatus.dataset.kind;
+    els.queueStatus.textContent = 'Сохраняем очередь…';
+    delete els.queueStatus.dataset.kind;
     renderQueueEditor();
     try {
       const schedule = await callApi('adminUpdateQueue', {
@@ -1023,11 +1042,11 @@
       state.schedule = schedule;
       state.admin.schedule = schedule;
       state.queueDraft = schedule.queue.map((user) => user.tgId);
-      state.queueStatus.textContent = 'Очередь сохранена';
-      state.queueStatus.dataset.kind = 'ok';
+      els.queueStatus.textContent = 'Очередь сохранена';
+      els.queueStatus.dataset.kind = 'ok';
     } catch (error) {
-      state.queueStatus.textContent = errorMessage(error);
-      state.queueStatus.dataset.kind = 'error';
+      els.queueStatus.textContent = errorMessage(error);
+      els.queueStatus.dataset.kind = 'error';
     } finally {
       state.queueSaving = false;
       renderQueueEditor();
@@ -1091,6 +1110,9 @@
   els.scheduleRefresh.addEventListener('click', () => loadSchedule());
   els.costsForm.addEventListener('submit', saveCosts);
   els.resetPeriod.addEventListener('click', openResetModal);
+  els.syrupToggle.addEventListener('change', renderPurchase);
+  els.purchaseMinus.addEventListener('click', () => { if (state.pendingPurchase && state.pendingPurchase.quantity > 1) { state.pendingPurchase.quantity--; renderPurchase(); } });
+  els.purchasePlus.addEventListener('click', () => { if (state.pendingPurchase && state.pendingPurchase.quantity < 100) { state.pendingPurchase.quantity++; renderPurchase(); } });
   els.purchaseCancel.addEventListener('click', closePurchaseModal);
   els.purchaseConfirm.addEventListener('click', confirmPurchase);
   els.purchaseModal.addEventListener('click', (event) => {
