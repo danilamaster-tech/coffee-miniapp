@@ -1,3 +1,4 @@
+import confirmDuty from '../tgcloud/endpoints/confirmDuty.js';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -40,6 +41,7 @@ const API_ROUTES = {
   addCup: addCupEndpoint,
   getArchives: getArchivesEndpoint,
   getArchive: getArchiveEndpoint,
+  confirmDuty,
   getSchedule: getScheduleEndpoint,
   adminGetSettings: adminGetSettingsEndpoint,
   adminUpdateCosts: adminUpdateCostsEndpoint,

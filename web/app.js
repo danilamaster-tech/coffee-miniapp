@@ -454,6 +454,38 @@
         name.textContent += ` (@${data.todayDuty.username})`;
       }
       todayCard.append(name);
+      if (data.performedBy) {
+        const replaced = data.performedBy.tgId !== data.todayDuty.tgId;
+        todayCard.append(make('p', 'duty-result',
+          (replaced ? 'Подмена • ' : 'Подтверждено • ') + data.performedBy.name));
+      } else if (data.viewerId) {
+        const own = data.viewerId === data.todayDuty.tgId;
+        const action = make('button', 'duty-action',
+          own ? 'Подтвердить дежурство' : 'Я подменил дежурного');
+        action.type = 'button';
+        action.disabled = state.scheduleLoading;
+        action.addEventListener('click', async () => {
+          if (!own && !action.dataset.ready) {
+            action.dataset.ready = 'true';
+            action.textContent = 'Подтвердить подмену';
+            return;
+          }
+          if (state.scheduleLoading) return;
+          state.scheduleLoading = true;
+          action.disabled = true;
+          els.scheduleRefresh.disabled = true;
+          try {
+            state.schedule = await callApi('confirmDuty', { date: data.today.date });
+          } catch (error) {
+            state.scheduleError = errorMessage(error);
+          } finally {
+            state.scheduleLoading = false;
+            els.scheduleRefresh.disabled = false;
+            renderSchedule();
+          }
+        });
+        todayCard.append(action);
+      }
     } else {
       todayCard.append(
         make('p', 'duty-name', 'Дежурный не назначен: очередь пуста или ещё не сохранена.')
